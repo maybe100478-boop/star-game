@@ -17,7 +17,7 @@ export class TownScene extends Phaser.Scene {
   private marker!: Phaser.GameObjects.Rectangle;
   private walking = false;
   private route: Point[] = [];   // 누른 칸까지 남은 길
-  private held: Dir | null = null; // 방향 버튼을 누르고 있는 방향
+  private held: Dir | null = null; // 조이스틱으로 밀고 있는 방향
   private keys?: Record<Dir, Phaser.Input.Keyboard.Key[]>;
 
   constructor() {
@@ -123,7 +123,7 @@ export class TownScene extends Phaser.Scene {
     this.tweens.add({ targets: this.windows, alpha: night ? 1 : 0, duration });
   }
 
-  // 방향 버튼을 누르기 시작하거나 뗐을 때 (HUD에서 불러요)
+  // 조이스틱 방향이 바뀌거나 손을 뗐을 때 (HUD에서 불러요)
   hold(dir: Dir | null) {
     this.held = dir;
     if (dir) this.route = [];

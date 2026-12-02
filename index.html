@@ -31,11 +31,12 @@
         <button type="button" id="bed" hidden>잠자기</button>
         <button type="button" id="go-home">집으로</button>
       </div>
-      <div id="pad" aria-label="방향 버튼">
-        <button type="button" data-dir="up" aria-label="위로">▲</button>
-        <button type="button" data-dir="left" aria-label="왼쪽으로">◀</button>
-        <button type="button" data-dir="right" aria-label="오른쪽으로">▶</button>
-        <button type="button" data-dir="down" aria-label="아래로">▼</button>
+      <div id="stick" role="img" aria-label="조이스틱: 누른 채로 밀면 그쪽으로 걸어요. 키보드는 방향키나 W, A, S, D">
+        <span class="arrow up" aria-hidden="true">▲</span>
+        <span class="arrow down" aria-hidden="true">▼</span>
+        <span class="arrow left" aria-hidden="true">◀</span>
+        <span class="arrow right" aria-hidden="true">▶</span>
+        <div id="knob"></div>
       </div>
     </div>
   </div>
