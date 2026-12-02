@@ -9,15 +9,44 @@
 <body>
   <div id="app">
     <div id="game"></div>
-    <section id="art" aria-label="생김새 고르기">
+    <!-- 0단계 그림 시안 (?art) -->
+    <section id="art" hidden aria-label="생김새 고르기">
       <header><h2>그림 시안: 같은 사람으로 보이나요?</h2><button type="button" id="random">무작위</button></header>
       <div id="choices"></div>
     </section>
   </div>
+
+  <!-- 동네 화면 위에 겹치는 글자와 버튼 -->
+  <div id="hud" hidden>
+    <div id="top">
+      <span id="sky" aria-hidden="true">☀️</span><b id="day">1일째 낮</b>
+      <div id="ap" role="meter" aria-label="행동력" aria-valuemin="0">
+        <i id="ap-fill"></i><i id="night-line" title="여기부터 밤"></i>
+      </div>
+      <b id="ap-text">100%</b>
+    </div>
+    <p id="toast" role="status" hidden></p>
+    <div id="bottom">
+      <div id="left">
+        <button type="button" id="bed" hidden>잠자기</button>
+        <button type="button" id="go-home">집으로</button>
+      </div>
+      <div id="pad" aria-label="방향 버튼">
+        <button type="button" data-dir="up" aria-label="위로">▲</button>
+        <button type="button" data-dir="left" aria-label="왼쪽으로">◀</button>
+        <button type="button" data-dir="right" aria-label="오른쪽으로">▶</button>
+        <button type="button" data-dir="down" aria-label="아래로">▼</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="sleep" hidden><p id="sleep-text"></p><b id="sleep-day"></b></div>
+
   <section id="title">
     <h1>스타 육성 게임</h1>
-    <p>0단계 시안이에요. 게임은 아직 시작되지 않아요.</p>
-    <button type="button" id="start">그림 시안 보기</button>
+    <p id="title-note">1단계 시험판: 동네를 걸어 보세요. 한 칸에 행동력 1%를 써요.</p>
+    <button type="button" id="continue" hidden>이어서 하기</button>
+    <button type="button" id="start">새로 시작</button>
   </section>
   <script type="module" src="/src/main.ts"></script>
 </body>

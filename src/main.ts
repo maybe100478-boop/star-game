@@ -1,9 +1,16 @@
 import Phaser from "phaser";
 import "./style.css";
 import { ArtTestScene } from "./scenes/ArtTestScene";
+import { TownScene } from "./scenes/TownScene";
+import { startHud } from "./ui/hud";
+import { newGame, type GameState } from "./rules/day";
+import { clearSave, loadGame, saveGame } from "./rules/save";
+import { TownMap, type TiledMap } from "./rules/townMap";
 import { AGES, BROWS, EYES, FACES, HAIR_COLORS, HAIRS, MOUTHS, OUTFIT_COLORS, OUTFITS, randomLook, SKINS, DEFAULT_LOOK, type Look } from "./character/look";
 
-// 0단계: 빈 게임 화면(시작 화면)과 그림 시안
+const params = new URLSearchParams(location.search);
+const artMode = params.has("art"); // 주소 끝에 ?art 를 붙이면 0단계 그림 시안을 볼 수 있어요
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: "game",
@@ -13,10 +20,9 @@ const game = new Phaser.Game({
 });
 
 // 주소 끝에 ?debug 를 붙이면 개발자 도구에서 게임 상태를 볼 수 있어요
-if (new URLSearchParams(location.search).has("debug")) Object.assign(window, { game });
+if (params.has("debug")) Object.assign(window, { game });
 
 const $ = (id: string) => document.getElementById(id)!;
-let look: Look = { ...DEFAULT_LOOK };
 
 // Phaser 4.2.1은 게임 칸 크기가 바뀐 것을 알아도 그림판을 다시 맞추지 않을 때가 있어요.
 // 그래서 게임 칸 크기가 바뀔 때마다 직접 다시 맞추게 해요.
@@ -25,14 +31,41 @@ new ResizeObserver(() => {
   game.scale.refresh();
 }).observe($("game"));
 
-// 시작 화면에서 그림 시안으로 넘어가요.
-// 생김새 메뉴는 처음부터 자리를 잡고 있어서, 넘어갈 때 게임 칸 크기가 바뀌지 않아요
-$("start").addEventListener("click", () => {
-  $("title").hidden = true;
-  if (!game.scene.getScene("art-test")) game.scene.add("art-test", ArtTestScene, true);
-});
+/* ========== 1단계: 네모 동네 ========== */
+const store = (() => { try { return window.localStorage; } catch { return null; } })();
+const save = (state: GameState) => { if (store && !saveGame(store, state)) console.warn("저장하지 못했어요"); };
 
-// 생김새를 고르는 버튼들. 색은 동그라미로, 모양은 짧은 이름으로 보여줘요
+// 지도를 먼저 읽어야 저장된 게임이 올바른지 확인할 수 있어요
+async function readMap(): Promise<TownMap> {
+  const answer = await fetch("maps/town.json");
+  return new TownMap(await answer.json() as TiledMap);
+}
+
+function play(state: GameState) {
+  $("title").hidden = true;
+  game.scene.add("town", TownScene, true, { state });
+  const town = game.scene.getScene("town") as TownScene;
+  town.events.once("create", () => startHud(town, save));
+}
+
+async function showTitle() {
+  const map = await readMap();
+  const saved = store ? loadGame(store, map) : null;
+  $("start").textContent = "새로 시작";
+  $("continue").hidden = !saved;
+  if (saved) $("continue").textContent = `이어서 하기 (${saved.day}일째)`;
+  $("continue").addEventListener("click", () => saved && play(saved));
+  // 저장이 있으면 한 번 더 눌러야 새로 시작해요 (실수로 지우지 않게)
+  let sure = !saved;
+  $("start").addEventListener("click", () => {
+    if (!sure) { sure = true; $("start").textContent = "한 번 더 누르면 기록을 지우고 새로 시작해요"; return; }
+    if (store) clearSave(store);
+    play(newGame(map));
+  });
+}
+
+/* ========== 0단계: 그림 시안 (?art) ========== */
+let look: Look = { ...DEFAULT_LOOK };
 type Choice = { key: keyof Look; name: string; values: readonly (string | number | boolean)[]; labels?: string[]; colors?: readonly string[] };
 const CHOICES: Choice[] = [
   { key: "skin", name: "피부", values: SKINS.map((_, i) => i), colors: SKINS },
@@ -50,8 +83,7 @@ const CHOICES: Choice[] = [
 ];
 
 function drawChoices() {
-  const box = $("choices");
-  box.replaceChildren(...CHOICES.map(choice => {
+  $("choices").replaceChildren(...CHOICES.map(choice => {
     const row = document.createElement("div");
     row.className = "row";
     const name = document.createElement("span");
@@ -66,20 +98,27 @@ function drawChoices() {
         button.style.background = choice.colors[i];
         button.setAttribute("aria-label", `${choice.name} ${i + 1}`);
       } else button.textContent = choice.labels![i];
-      button.addEventListener("click", () => change({ ...look, [choice.key]: value }));
+      button.addEventListener("click", () => changeLook({ ...look, [choice.key]: value }));
       row.append(button);
     });
     return row;
   }));
 }
 
-function change(next: Look) {
+function changeLook(next: Look) {
   look = next;
   drawChoices();
-  const scene = game.scene.getScene("art-test") as ArtTestScene | null;
-  scene?.setLook(look);
+  (game.scene.getScene("art-test") as ArtTestScene | null)?.setLook(look);
 }
 
-$("random").addEventListener("click", () => change(randomLook()));
-game.events.on("art-ready", () => (game.scene.getScene("art-test") as ArtTestScene).setLook(look));
-drawChoices();
+function showArt() {
+  $("art").hidden = false;
+  $("title").hidden = true;
+  drawChoices();
+  $("random").addEventListener("click", () => changeLook(randomLook()));
+  game.events.on("art-ready", () => (game.scene.getScene("art-test") as ArtTestScene).setLook(look));
+  game.scene.add("art-test", ArtTestScene, true);
+}
+
+if (artMode) showArt();
+else showTitle().catch(() => { $("title-note").textContent = "동네 지도를 불러오지 못했어요. 새로고침해 주세요."; });

@@ -13,6 +13,10 @@ npm run dev      # 게임을 켜요. 나오는 주소(http://localhost:5173)를 
 
 같은 와이파이에 연결된 휴대폰에서는 `npm run dev`가 보여 주는 `Network:` 주소로 열 수 있어요. 끌 때는 터미널에서 `Ctrl + C`를 눌러요.
 
+- 0단계 그림 시안: 주소 끝에 `?art`를 붙여요. 예: `http://localhost:5173/?art`
+- 동네 지도는 `public/maps/town.json`이에요. 무료 프로그램 Tiled로 열어 고칠 수 있어요.
+- 행동력 같은 숫자는 `src/data/day.ts`에서 고쳐요.
+
 ## 시험하기
 
 ```
